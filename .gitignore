@@ -1,0 +1,34 @@
+# --- Maven & Build Java ---
+target/
+*/target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# --- Eclipse IDE ---
+.classpath
+.project
+.settings/
+*/.classpath
+*/.project
+*/.settings/
+.metadata/
+bin/
+tmp/
+*.pydevproject
+.recommenders/
+
+# --- Docker & Données locales ---
+.env
+.env.*
+!.env.example
+uploads/
+*/uploads/
+
+# --- Fichiers système ---
+.DS_Store
+Thumbs.db

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd"
+             version="3.0">
+
+    <persistence-unit name="RepairPU" transaction-type="RESOURCE_LOCAL">
+        <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+
+        <!-- Déclaration des entités ORM -->
+        <class>com.repair.auth.entity.Boutique</class>
+        <class>com.repair.auth.entity.Utilisateur</class>
+        <class>com.repair.repairs.entity.Reparation</class>
+        <class>com.repair.repairs.entity.Appareil</class>
+        <class>com.repair.finance.entity.Caisse</class>
+        <class>com.repair.finance.entity.MouvementCaisse</class>
+        <class>com.repair.loans.entity.PretMonnaie</class>
+
+        <properties>
+            <!-- Valeurs par défaut (surchargées dans MainApplication via variables d'env Docker) -->
+            <property name="jakarta.persistence.jdbc.driver" value="com.mysql.cj.jdbc.Driver"/>
+            <property name="jakarta.persistence.jdbc.url" value="jdbc:mysql://localhost:3306/repair_db?createDatabaseIfNotExist=true&amp;useSSL=false&amp;allowPublicKeyRetrieval=true&amp;serverTimezone=UTC"/>
+            <property name="jakarta.persistence.jdbc.user" value="repair_user"/>
+            <property name="jakarta.persistence.jdbc.password" value="repair_pass"/>
+
+            <!-- Création / mise à jour automatique des tables MySQL -->
+            <property name="hibernate.hbm2ddl.auto" value="update"/>
+            <property name="hibernate.show_sql" value="true"/>
+            <property name="hibernate.format_sql" value="true"/>
+        </properties>
+    </persistence-unit>
+</persistence>

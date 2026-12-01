@@ -1,0 +1,52 @@
+services:
+  # Service 1 : Base de données MySQL 8
+  mysql-db:
+    image: mysql:8.0
+    container_name: repair-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: repair_db
+      MYSQL_USER: repair_user
+      MYSQL_PASSWORD: repair_pass
+      MYSQL_ROOT_PASSWORD: root_password_123
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_password_123"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - repair-network
+
+  # Service 2 : Application Web Java
+  repair-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: repair-java-app
+    restart: unless-stopped
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      DB_URL: jdbc:mysql://mysql-db:3306/repair_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USER: repair_user
+      DB_PASSWORD: repair_pass
+    ports:
+      - "8080:8080"
+    volumes:
+      - app_uploads:/app/uploads
+    networks:
+      - repair-network
+
+volumes:
+  mysql_data:
+  app_uploads:
+
+networks:
+  repair-network:
+    driver: bridge
