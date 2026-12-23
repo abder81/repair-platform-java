@@ -14,23 +14,22 @@
         <artifactId>repair-core-api</artifactId>
         <version>${project.version}</version>
     </dependency>
+    
+	<dependency>
+		<groupId>org.projectlombok</groupId>
+		<artifactId>lombok</artifactId>
+		<scope>provided</scope>
+	</dependency>
 
-    <!-- ORM Hibernate (pour les annotations @Entity, @OneToMany, EntityManager) -->
     <dependency>
-        <groupId>org.hibernate.orm</groupId>
+        <groupId>org.hibernate</groupId>
         <artifactId>hibernate-core</artifactId>
     </dependency>
-
-    <!-- Tests unitaires isolés (JUnit 5 & Mockito) -->
+    
     <dependency>
-        <groupId>org.junit.jupiter</groupId>
-        <artifactId>junit-jupiter</artifactId>
-        <scope>test</scope>
+        <groupId>org.mindrot</groupId>
+        <artifactId>jbcrypt</artifactId>
     </dependency>
-    <dependency>
-        <groupId>org.mockito</groupId>
-        <artifactId>mockito-core</artifactId>
-        <scope>test</scope>
-    </dependency>
-  </dependencies>
+    
+</dependencies>
 </project>

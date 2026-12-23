@@ -9,17 +9,5 @@
   <packaging>jar</packaging>
   <name>Repair Core API (Contracts, DTOs, Enums, Exceptions)</name>
   <dependencies>
-        <!-- Sérialisation JSON (utile si les DTOs transitent en JSON entre modules / contrôleurs) -->
-        <dependency>
-            <groupId>com.google.code.gson</groupId>
-            <artifactId>gson</artifactId>
-        </dependency>
-
-        <!-- Tests unitaires sur les DTOs / validations éventuelles -->
-        <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter</artifactId>
-            <scope>test</scope>
-        </dependency>
     </dependencies>
 </project>
