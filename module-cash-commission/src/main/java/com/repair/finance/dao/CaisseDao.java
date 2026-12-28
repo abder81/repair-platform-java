@@ -27,6 +27,13 @@ public class CaisseDao {
             .getResultList();
     }
 
+    public List<Vente> ventes(EntityManager em, Long reparateurId) {
+        return em.createQuery(
+                "SELECT v FROM Vente v WHERE v.reparateurId = :id ORDER BY v.dateVente DESC", Vente.class)
+            .setParameter("id", reparateurId)
+            .getResultList();
+    }
+
     /** Avances + soldes encaissés dans [debut, fin[. */
     public BigDecimal totalEncaisse(EntityManager em, Long reparateurId,
                                     LocalDateTime debut, LocalDateTime fin) {

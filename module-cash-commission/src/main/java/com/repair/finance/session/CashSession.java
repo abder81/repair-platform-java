@@ -41,9 +41,7 @@ public class CashSession {
     /** Variante pour le module réparations : réutilise SA transaction (tout ou rien). */
     public void enregistrerMouvement(EntityManager em, Long reparateurId, BigDecimal montant,
                                      String code, TypeMouvement type) {
-        if (montant == null || montant.signum() <= 0 || montant.stripTrailingZeros().scale() > 2) {
-            throw new BusinessException("Montant invalide (positif, 2 décimales maximum).");
-        }
+        verifierMontant(montant);
         if (type == null) {
             throw new BusinessException("Type de mouvement obligatoire.");
         }
@@ -78,6 +76,52 @@ public class CashSession {
         return transaction(em -> dao.mouvements(em, reparateurId));
     }
 
+    public List<Vente> getVentes(Long demandeurId, Role role, Long reparateurId) {
+        verifierAcces(demandeurId, role, reparateurId);
+        return transaction(em -> dao.ventes(em, reparateurId));
+    }
+
+    /** Ajoute une vente : crédite la caisse du réparateur et trace un mouvement ENTREE. */
+    public Vente ajouterVente(Long acteurId, Role role, Long reparateurId, String libelle, BigDecimal montant) {
+        verifierVendeur(acteurId, role, reparateurId);
+        verifierVente(libelle, montant);
+        return transaction(em -> {
+            Vente vente = new Vente(reparateurId, libelle.trim(), montant, LocalDateTime.now());
+            em.persist(vente);
+            enregistrerMouvement(em, reparateurId, montant, "VENTE #" + vente.getId(), TypeMouvement.ENTREE);
+            return vente;
+        });
+    }
+
+    /** Modifie une vente : la différence de montant est répercutée sur la caisse. */
+    public void modifierVente(Long acteurId, Role role, Long venteId, String libelle, BigDecimal montant) {
+        verifierVente(libelle, montant);
+        transaction(em -> {
+            Vente vente = venteDuVendeur(em, acteurId, role, venteId);
+            int comparaison = montant.compareTo(vente.getMontant());
+            if (comparaison > 0) {
+                enregistrerMouvement(em, vente.getReparateurId(), montant.subtract(vente.getMontant()),
+                        "VENTE #" + venteId + " (modifiée)", TypeMouvement.ENTREE);
+            } else if (comparaison < 0) {
+                enregistrerMouvement(em, vente.getReparateurId(), vente.getMontant().subtract(montant),
+                        "VENTE #" + venteId + " (modifiée)", TypeMouvement.SORTIE);
+            }
+            vente.modifier(libelle.trim(), montant);
+            return null;
+        });
+    }
+
+    /** Supprime une vente : retire son montant de la caisse par un mouvement SORTIE. */
+    public void supprimerVente(Long acteurId, Role role, Long venteId) {
+        transaction(em -> {
+            Vente vente = venteDuVendeur(em, acteurId, role, venteId);
+            enregistrerMouvement(em, vente.getReparateurId(), vente.getMontant(),
+                    "VENTE #" + venteId + " (supprimée)", TypeMouvement.SORTIE);
+            em.remove(vente);
+            return null;
+        });
+    }
+
     public List<LigneCommission> calculerCommissionMensuelle(Role role, YearMonth mois,
                                                              List<ReparateurInfo> reparateurs) {
         if (role != Role.PROPRIETAIRE) {
@@ -91,6 +135,37 @@ public class CashSession {
                     .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
             return new LigneCommission(r.nom(), total, r.tauxCommission(), commission);
         }).toList());
+    }
+
+    private Vente venteDuVendeur(EntityManager em, Long acteurId, Role role, Long venteId) {
+        Vente vente = em.find(Vente.class, venteId, LockModeType.PESSIMISTIC_WRITE);
+        if (vente == null) {
+            throw new ResourceNotFoundException("Vente introuvable.");
+        }
+        verifierVendeur(acteurId, role, vente.getReparateurId());
+        return vente;
+    }
+
+    private void verifierVendeur(Long acteurId, Role role, Long reparateurId) {
+        if (role != Role.REPARATEUR || acteurId == null || !acteurId.equals(reparateurId)) {
+            throw new AccessDeniedException("Seul le réparateur peut gérer les ventes de sa propre caisse.");
+        }
+    }
+
+    private void verifierVente(String libelle, BigDecimal montant) {
+        if (libelle == null || libelle.isBlank()) {
+            throw new BusinessException("Le libellé de la vente est obligatoire.");
+        }
+        if (libelle.trim().length() > 150) {
+            throw new BusinessException("Le libellé ne peut pas dépasser 150 caractères.");
+        }
+        verifierMontant(montant);
+    }
+
+    private void verifierMontant(BigDecimal montant) {
+        if (montant == null || montant.signum() <= 0 || montant.stripTrailingZeros().scale() > 2) {
+            throw new BusinessException("Montant invalide (positif, 2 décimales maximum).");
+        }
     }
 
     private void verifierAcces(Long demandeurId, Role role, Long reparateurId) {

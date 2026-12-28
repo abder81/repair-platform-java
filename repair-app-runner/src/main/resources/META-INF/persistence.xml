@@ -14,6 +14,7 @@
         <class>com.repair.repairs.dao.Appareil</class>
         <class>com.repair.finance.dao.Caisse</class>
         <class>com.repair.finance.dao.MouvementCaisse</class>
+        <class>com.repair.finance.dao.Vente</class>
         <class>com.repair.loans.dao.PretMonnaie</class>
 
         <exclude-unlisted-classes>false</exclude-unlisted-classes>
