@@ -8,18 +8,22 @@ import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
 import javax.swing.JTable;
+import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
 public class RepairListPanel extends JPanel {
 
 	private final ReparationSession session;
 	private List<Reparation> reparations = new ArrayList<>();
+	private List<Appareil> appareils = new ArrayList<>();
 
 	private final DefaultTableModel model = new DefaultTableModel(
 			new Object[]{"ID", "Code", "Client", "Total", "Avance", "Restant", "État global", "Appareils"}, 0) {
@@ -29,13 +33,37 @@ public class RepairListPanel extends JPanel {
 		}
 	};
 	private final JTable table = new JTable(model);
+
+	private final DefaultTableModel appareilModel = new DefaultTableModel(
+			new Object[]{"Type", "Marque", "Panne", "Prix", "État"}, 0) {
+		@Override
+		public boolean isCellEditable(int row, int column) {
+			return false;
+		}
+	};
+	private final JTable tableAppareils = new JTable(appareilModel);
+
 	private final JComboBox<EtatReparation> cmbEtatAppareil = new JComboBox<>(EtatReparation.values());
 
 	public RepairListPanel(ReparationSession session) {
 		this.session = session;
 		setLayout(new BorderLayout(8, 8));
 
-		add(new JScrollPane(table), BorderLayout.CENTER);
+		table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+		tableAppareils.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+		table.getSelectionModel().addListSelectionListener(e -> {
+			if (!e.getValueIsAdjusting()) {
+				chargerAppareilsSelectionnes();
+			}
+		});
+
+		JScrollPane scrollReparations = new JScrollPane(table);
+		JScrollPane scrollAppareils = new JScrollPane(tableAppareils);
+		scrollAppareils.setBorder(BorderFactory.createTitledBorder("Appareils du dossier sélectionné"));
+
+		JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, scrollReparations, scrollAppareils);
+		split.setResizeWeight(0.65);
+		add(split, BorderLayout.CENTER);
 
 		JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
 		JButton btnRafraichir = new JButton("Rafraîchir");
@@ -44,8 +72,8 @@ public class RepairListPanel extends JPanel {
 		actions.add(btnRafraichir);
 		actions.add(cmbEtatAppareil);
 
-		JButton btnChangerEtat = new JButton("Maj état 1er appareil");
-		btnChangerEtat.addActionListener(e -> changerEtatPremierAppareil());
+		JButton btnChangerEtat = new JButton("Mettre à jour l'état de l'appareil");
+		btnChangerEtat.addActionListener(e -> changerEtatAppareilSelectionne());
 		actions.add(btnChangerEtat);
 
 		JButton btnEncaisser = new JButton("Encaisser solde");
@@ -58,6 +86,12 @@ public class RepairListPanel extends JPanel {
 
 	public final void chargerDonnees() {
 		try {
+			Long selectedId = null;
+			Reparation courante = getSelectedReparationOuNull();
+			if (courante != null) {
+				selectedId = courante.getId();
+			}
+
 			reparations = session.listerReparations();
 			model.setRowCount(0);
 			for (Reparation r : reparations) {
@@ -72,21 +106,64 @@ public class RepairListPanel extends JPanel {
 						r.getAppareils().size()
 				});
 			}
+
+			if (selectedId != null) {
+				for (int i = 0; i < reparations.size(); i++) {
+					if (selectedId.equals(reparations.get(i).getId())) {
+						table.setRowSelectionInterval(i, i);
+						break;
+					}
+				}
+			} else {
+				appareils = new ArrayList<>();
+				appareilModel.setRowCount(0);
+			}
 		} catch (Exception ex) {
 			JOptionPane.showMessageDialog(this, ex.getMessage(), "Erreur chargement", JOptionPane.ERROR_MESSAGE);
 		}
 	}
 
-	private Reparation getSelectedReparation() {
+	private Reparation getSelectedReparationOuNull() {
 		int row = table.getSelectedRow();
-		if (row < 0 || row >= reparations.size()) {
-			JOptionPane.showMessageDialog(this, "Sélectionnez un dossier.");
+		if (row < 0) {
 			return null;
 		}
-		return reparations.get(row);
+		int modelRow = table.convertRowIndexToModel(row);
+		if (modelRow < 0 || modelRow >= reparations.size()) {
+			return null;
+		}
+		return reparations.get(modelRow);
 	}
 
-	private void changerEtatPremierAppareil() {
+	private Reparation getSelectedReparation() {
+		Reparation r = getSelectedReparationOuNull();
+		if (r == null) {
+			JOptionPane.showMessageDialog(this, "Sélectionnez un dossier.");
+		}
+		return r;
+	}
+
+	private void chargerAppareilsSelectionnes() {
+		appareils = new ArrayList<>();
+		appareilModel.setRowCount(0);
+
+		Reparation r = getSelectedReparationOuNull();
+		if (r == null || r.getAppareils() == null) {
+			return;
+		}
+		for (Appareil a : r.getAppareils()) {
+			appareils.add(a);
+			appareilModel.addRow(new Object[]{
+					a.getType(),
+					a.getMarque(),
+					a.getPanne(),
+					a.getPrix(),
+					a.getEtat()
+			});
+		}
+	}
+
+	private void changerEtatAppareilSelectionne() {
 		Reparation r = getSelectedReparation();
 		if (r == null) {
 			return;
@@ -95,10 +172,20 @@ public class RepairListPanel extends JPanel {
 			JOptionPane.showMessageDialog(this, "Aucun appareil dans ce dossier.");
 			return;
 		}
-		Appareil premier = r.getAppareils().get(0);
+		int rowAppareil = tableAppareils.getSelectedRow();
+		if (rowAppareil < 0) {
+			JOptionPane.showMessageDialog(this, "Sélectionnez un appareil dans le dossier.");
+			return;
+		}
+		int modelRow = tableAppareils.convertRowIndexToModel(rowAppareil);
+		if (modelRow < 0 || modelRow >= appareils.size()) {
+			JOptionPane.showMessageDialog(this, "Sélectionnez un appareil dans le dossier.");
+			return;
+		}
+		Appareil cible = appareils.get(modelRow);
 		EtatReparation nouvelEtat = (EtatReparation) cmbEtatAppareil.getSelectedItem();
 		try {
-			session.mettreAJourEtatAppareil(r.getId(), premier.getId(), nouvelEtat);
+			session.mettreAJourEtatAppareil(r.getId(), cible.getId(), nouvelEtat);
 			chargerDonnees();
 		} catch (Exception ex) {
 			JOptionPane.showMessageDialog(this, ex.getMessage(), "Erreur", JOptionPane.ERROR_MESSAGE);
