@@ -1,7 +1,9 @@
 package com.repair.repairs.session;
 
 import com.repair.core.enums.EtatReparation;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 
 public class EtatCalculator {
 
@@ -10,17 +12,23 @@ public class EtatCalculator {
 			return EtatReparation.EN_COURS;
 		}
 
-		boolean allAnnule = true;
+		List<EtatReparation> actifs = new ArrayList<>();
+		for (EtatReparation raw : etats) {
+			EtatReparation etat = raw != null ? raw : EtatReparation.EN_COURS;
+			if (etat != EtatReparation.ANNULE) {
+				actifs.add(etat);
+			}
+		}
+		if (actifs.isEmpty()) {
+			return EtatReparation.ANNULE;
+		}
+
 		boolean allLivre = true;
 		boolean allTermineOrLivre = true;
 		boolean hasTermine = false;
 		boolean hasBloque = false;
 
-		for (EtatReparation raw : etats) {
-			EtatReparation etat = raw != null ? raw : EtatReparation.EN_COURS;
-			if (etat != EtatReparation.ANNULE) {
-				allAnnule = false;
-			}
+		for (EtatReparation etat : actifs) {
 			if (etat != EtatReparation.LIVRE) {
 				allLivre = false;
 			}
@@ -35,9 +43,6 @@ public class EtatCalculator {
 			}
 		}
 
-		if (allAnnule) {
-			return EtatReparation.ANNULE;
-		}
 		if (allLivre) {
 			return EtatReparation.LIVRE;
 		}

@@ -64,6 +64,9 @@ public class ReparationSession {
 		BigDecimal total = BigDecimal.ZERO;
 		if (reparation.getAppareils() != null) {
 			for (Appareil app : reparation.getAppareils()) {
+				if (app.getEtat() == EtatReparation.ANNULE) {
+					continue;
+				}
 				BigDecimal prix = app.getPrix() != null ? app.getPrix() : BigDecimal.ZERO;
 				total = total.add(prix);
 			}
@@ -72,11 +75,19 @@ public class ReparationSession {
 		if (avance.compareTo(BigDecimal.ZERO) < 0) {
 			throw new BusinessException("L'avance ne peut pas être négative.");
 		}
-		if (avance.compareTo(total) > 0) {
-			throw new BusinessException("L'avance ne peut pas dépasser le montant total.");
+		BigDecimal soldeEncaisse = reparation.getSoldeEncaisse() != null
+				? reparation.getSoldeEncaisse()
+				: BigDecimal.ZERO;
+		if (soldeEncaisse.compareTo(BigDecimal.ZERO) < 0) {
+			throw new BusinessException("Le solde encaissé ne peut pas être négatif.");
+		}
+		BigDecimal dejaPaye = avance.add(soldeEncaisse);
+		BigDecimal restant = total.subtract(dejaPaye);
+		if (restant.compareTo(BigDecimal.ZERO) < 0) {
+			restant = BigDecimal.ZERO;
 		}
 		reparation.setMontantTotal(total);
-		reparation.setRestant(total.subtract(avance));
+		reparation.setRestant(restant);
 	}
 
 	public EtatReparation recalculerEtatGlobal(Reparation reparation) {
@@ -175,6 +186,9 @@ public class ReparationSession {
 			}
 
 			recalculerMontants(reparation);
+			if (reparation.getAvance().compareTo(reparation.getMontantTotal()) > 0) {
+				throw new BusinessException("L'avance ne peut pas dépasser le montant total.");
+			}
 			recalculerEtatGlobal(reparation);
 
 			em.persist(reparation);
@@ -238,6 +252,7 @@ public class ReparationSession {
 					.orElseThrow(() -> new ResourceNotFoundException("Appareil introuvable."));
 
 			cible.setEtat(nouvelEtat);
+			recalculerMontants(reparation);
 			recalculerEtatGlobal(reparation);
 
 			tx.commit();
@@ -266,12 +281,19 @@ public class ReparationSession {
 					.findFirst()
 					.orElseThrow(() -> new ResourceNotFoundException("Réparation introuvable."));
 
+			if (reparation.getEtatGlobal() == EtatReparation.ANNULE) {
+				throw new BusinessException("Impossible d'encaisser le solde d'un dossier annulé.");
+			}
+
 			BigDecimal restant = reparation.getRestant() != null ? reparation.getRestant() : BigDecimal.ZERO;
 			if (restant.compareTo(BigDecimal.ZERO) <= 0) {
 				throw new BusinessException("Aucun solde restant à encaisser.");
 			}
 
-			reparation.setAvance(reparation.getAvance().add(restant));
+			BigDecimal soldeEncaisse = reparation.getSoldeEncaisse() != null
+					? reparation.getSoldeEncaisse()
+					: BigDecimal.ZERO;
+			reparation.setSoldeEncaisse(soldeEncaisse.add(restant));
 			reparation.setRestant(BigDecimal.ZERO);
 			em.flush();
 

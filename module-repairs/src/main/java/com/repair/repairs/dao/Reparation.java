@@ -40,6 +40,9 @@ public class Reparation {
 	@Column(nullable = false, precision = 12, scale = 2)
 	private BigDecimal avance = BigDecimal.ZERO;
 
+	@Column(name = "solde_encaisse", nullable = false, precision = 12, scale = 2)
+	private BigDecimal soldeEncaisse = BigDecimal.ZERO;
+
 	@Column(nullable = false, precision = 12, scale = 2)
 	private BigDecimal restant = BigDecimal.ZERO;
 
@@ -118,6 +121,14 @@ public class Reparation {
 
 	public void setAvance(BigDecimal avance) {
 		this.avance = avance != null ? avance : BigDecimal.ZERO;
+	}
+
+	public BigDecimal getSoldeEncaisse() {
+		return soldeEncaisse;
+	}
+
+	public void setSoldeEncaisse(BigDecimal soldeEncaisse) {
+		this.soldeEncaisse = soldeEncaisse != null ? soldeEncaisse : BigDecimal.ZERO;
 	}
 
 	public BigDecimal getRestant() {

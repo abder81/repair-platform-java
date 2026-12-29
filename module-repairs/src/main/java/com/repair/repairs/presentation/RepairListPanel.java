@@ -6,6 +6,7 @@ import com.repair.repairs.dao.Reparation;
 import com.repair.repairs.session.ReparationSession;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.BorderFactory;
@@ -185,8 +186,19 @@ public class RepairListPanel extends JPanel {
 		Appareil cible = appareils.get(modelRow);
 		EtatReparation nouvelEtat = (EtatReparation) cmbEtatAppareil.getSelectedItem();
 		try {
-			session.mettreAJourEtatAppareil(r.getId(), cible.getId(), nouvelEtat);
+			Reparation miseAJour = session.mettreAJourEtatAppareil(r.getId(), cible.getId(), nouvelEtat);
 			chargerDonnees();
+
+			BigDecimal dejaPaye = miseAJour.getAvance().add(miseAJour.getSoldeEncaisse());
+			BigDecimal tropPercu = dejaPaye.subtract(miseAJour.getMontantTotal());
+			if (tropPercu.compareTo(BigDecimal.ZERO) > 0) {
+				// Point à voir avec le module caisse (Hamza) : aucun remboursement automatique ici.
+				JOptionPane.showMessageDialog(
+						this,
+						"Montant à rembourser au client : " + tropPercu + " DH",
+						"Trop-perçu",
+						JOptionPane.WARNING_MESSAGE);
+			}
 		} catch (Exception ex) {
 			JOptionPane.showMessageDialog(this, ex.getMessage(), "Erreur", JOptionPane.ERROR_MESSAGE);
 		}
