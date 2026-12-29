@@ -90,6 +90,32 @@ public class ReparationSession {
 		return global;
 	}
 
+	private void validerEtNormaliserAppareil(Appareil app) {
+		if (app == null) {
+			throw new BusinessException("Un appareil de la liste est manquant.");
+		}
+		if (app.getType() == null || app.getType().trim().isEmpty()) {
+			throw new BusinessException("Le type de l'appareil est obligatoire.");
+		}
+		if (app.getPanne() == null || app.getPanne().trim().isEmpty()) {
+			throw new BusinessException("La panne (cause) de l'appareil est obligatoire.");
+		}
+		if (app.getPrix() == null) {
+			throw new BusinessException("Le coût (prix) de l'appareil est obligatoire.");
+		}
+		if (app.getPrix().compareTo(BigDecimal.ZERO) < 0) {
+			throw new BusinessException("Le coût (prix) de l'appareil ne peut pas être négatif.");
+		}
+
+		app.setType(app.getType().trim());
+		app.setPanne(app.getPanne().trim());
+		// La marque n'est pas exigée par le cahier des charges. On enregistre une chaîne vide
+		// pour rester compatible avec la colonne NOT NULL sans supprimer le champ.
+		app.setMarque(app.getMarque() == null ? "" : app.getMarque().trim());
+		// À la création, chaque appareil démarre toujours EN_COURS.
+		app.setEtat(EtatReparation.EN_COURS);
+	}
+
 	public Optional<Reparation> findByCode(String code) {
 		if (code == null || code.isBlank()) {
 			return Optional.empty();
@@ -127,6 +153,9 @@ public class ReparationSession {
 		}
 		if (appareils == null || appareils.isEmpty()) {
 			throw new BusinessException("Ajoutez au moins un appareil au dossier.");
+		}
+		for (Appareil app : appareils) {
+			validerEtNormaliserAppareil(app);
 		}
 
 		EntityManager em = emf.createEntityManager();
@@ -187,6 +216,9 @@ public class ReparationSession {
 	}
 
 	public Reparation mettreAJourEtatAppareil(Long reparationId, Long appareilId, EtatReparation nouvelEtat) {
+		if (nouvelEtat == null) {
+			throw new BusinessException("L'état de l'appareil est obligatoire.");
+		}
 		EntityManager em = emf.createEntityManager();
 		EntityTransaction tx = em.getTransaction();
 		try {

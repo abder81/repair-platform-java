@@ -32,7 +32,7 @@ public class Appareil {
 	private String panne;
 
 	@Column(nullable = false, precision = 12, scale = 2)
-	private BigDecimal prix = BigDecimal.ZERO;
+	private BigDecimal prix;
 
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 20)
@@ -49,7 +49,7 @@ public class Appareil {
 		this.type = type;
 		this.marque = marque;
 		this.panne = panne;
-		this.prix = prix != null ? prix : BigDecimal.ZERO;
+		this.prix = prix;
 		this.etat = etat != null ? etat : EtatReparation.EN_COURS;
 	}
 
@@ -86,7 +86,7 @@ public class Appareil {
 	}
 
 	public void setPrix(BigDecimal prix) {
-		this.prix = prix != null ? prix : BigDecimal.ZERO;
+		this.prix = prix;
 	}
 
 	public EtatReparation getEtat() {
