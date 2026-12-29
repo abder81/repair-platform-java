@@ -90,6 +90,16 @@ public class ReparationSession {
 		reparation.setRestant(restant);
 	}
 
+	/**
+	 * Règle propre à la création : l'avance initiale ne peut pas dépasser le total.
+	 * Lors d'un changement d'état ultérieur, un trop-perçu est autorisé (restant ramené à 0).
+	 */
+	void verifierAvanceCreation(Reparation reparation) {
+		if (reparation.getAvance().compareTo(reparation.getMontantTotal()) > 0) {
+			throw new BusinessException("L'avance ne peut pas dépasser le montant total.");
+		}
+	}
+
 	public EtatReparation recalculerEtatGlobal(Reparation reparation) {
 		List<EtatReparation> etats = reparation.getAppareils() == null
 				? List.of()
@@ -186,9 +196,7 @@ public class ReparationSession {
 			}
 
 			recalculerMontants(reparation);
-			if (reparation.getAvance().compareTo(reparation.getMontantTotal()) > 0) {
-				throw new BusinessException("L'avance ne peut pas dépasser le montant total.");
-			}
+			verifierAvanceCreation(reparation);
 			recalculerEtatGlobal(reparation);
 
 			em.persist(reparation);
